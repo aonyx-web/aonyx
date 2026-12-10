@@ -53,14 +53,14 @@ target_sources(
     PRIVATE ${AONYX_SOURCES}
 )
 
-find_package(Boost CONFIG REQUIRED COMPONENTS asio beast url)
+find_package(Boost CONFIG REQUIRED COMPONENTS url)
 find_package(OpenSSL REQUIRED)
 find_package(nlohmann_json REQUIRED)
 
 target_link_libraries(
     aonyx
     PUBLIC nlohmann_json::nlohmann_json
-    PRIVATE Boost::asio Boost::beast Boost::url OpenSSL::SSL OpenSSL::Crypto
+    PRIVATE Boost::headers Boost::url OpenSSL::SSL OpenSSL::Crypto
 )
 
 target_compile_features(aonyx PUBLIC cxx_std_23)
