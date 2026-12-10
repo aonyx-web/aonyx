@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "builtin-baseline": "277978ad2eddc3b05ecf288dcd33071968cd2f79",
+  "dependencies": [
+    "boost-beast",
+    "boost-url",
+    "nlohmann-json",
+    {
+      "name": "boost-asio",
+      "features": [
+        "ssl"
+      ]
+    }
+  ],
+  "features": {
+    "test": {
+      "description": "build test",
+      "dependencies": [
+        "boost-test"
+      ]
+    }
+  }
+}
