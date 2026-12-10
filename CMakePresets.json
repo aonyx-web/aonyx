@@ -9,6 +9,11 @@
       "cacheVariables": {
         "VCPKG_MANIFEST_FEATURES": "test"
       }
+    },
+    {
+      "name": "vcpkg",
+      "inherits": "vcpkg-base",
+      "generator": "Ninja"
     }
   ]
 }
