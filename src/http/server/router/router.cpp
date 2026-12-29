@@ -1,6 +1,8 @@
 /** @brief Implementation of the HTTP router with path-trie dispatch. */
 
 #include <algorithm>
+#include <array>
+#include <utility>
 
 #include <aonyx/http/server/router.hpp>
 
@@ -8,6 +10,63 @@ namespace aonyx
 {
 namespace http
 {
+namespace
+{
+std::vector<std::string> split_path(std::string_view path)
+{
+    using namespace std::literals;
+    std::vector<std::string> segments;
+    bool first = true;
+    for (auto sv : path | std::views::split("/"sv))
+    {
+        if (first)
+        {
+            first = false;
+            continue;
+        }
+        segments.emplace_back(sv.begin(), sv.end());
+    }
+    if (segments.empty())
+        segments.emplace_back();
+    return segments;
+}
+
+bool is_wildcard_segment(std::string_view segment)
+{
+    return segment.size() >= 2 && segment.front() == '{' && segment.back() == '}';
+}
+
+std::string_view method_name(method m)
+{
+    switch (m)
+    {
+        case method::get:
+            return "GET";
+        case method::head:
+            return "HEAD";
+        case method::post:
+            return "POST";
+        case method::put:
+            return "PUT";
+        case method::patch:
+            return "PATCH";
+        case method::delete_:
+            return "DELETE";
+        case method::options:
+            return "OPTIONS";
+        default:
+            return "";
+    }
+}
+
+void set_error(response& res, int status, std::string_view body)
+{
+    res.status = status;
+    res.body = body;
+    res.headers.set("Content-Type", "text/plain; charset=utf-8");
+}
+} // namespace
+
 void router::use(middleware_t mw)
 {
     middlewares_.push_back({"", std::move(mw)});
@@ -35,15 +94,34 @@ void router::serve_static(const std::string_view prefix, const std::string& root
 }
 
 /** @brief Dispatch an incoming request through middleware chain.
- *  @param req The incoming HTTP request.
- *  @param res The response to populate. */
+ *
+ * Exceptions thrown by middleware or handlers are converted to a 500
+ * response here, so they never escape into the server's I/O threads.
+ * Calling next() more than once is ignored after the first call.
+ */
 void router::dispatch(const request& req, response& res) const
+{
+    try
+    {
+        dispatch_inner(req, res);
+    }
+    catch (...)
+    {
+        set_error(res, 500, "500 Internal Server Error");
+    }
+    if (req.method == method::head)
+    {
+        if (!res.headers.contains("Content-Length"))
+            res.headers.set("Content-Length", std::to_string(res.body.size()));
+        res.body.clear();
+    }
+}
+
+void router::dispatch_inner(const request& req, response& res) const
 {
     if (req.method == method::unknown)
     {
-        res.status = 405;
-        res.body = "405 Method Not Allowed";
-        res.headers["Content-Type"] = "text/html";
+        set_error(res, 405, "405 Method Not Allowed");
         return;
     }
 
@@ -62,9 +140,13 @@ void router::dispatch(const request& req, response& res) const
         }
     }
 
-    const route_trie& trie = dispatch_trie(req.method);
     util::inner_handler_params_t params;
-    auto route_handler = trie.find(req.path, params);
+    auto route_handler = dispatch_trie(req.method).find(req.path, params);
+    if (!route_handler && req.method == method::head)
+    {
+        // HEAD falls back to the GET handler; dispatch() drops the body.
+        route_handler = get_trie_.find(req.path, params);
+    }
 
     std::function<void()> final_handler;
     if (route_handler)
@@ -75,13 +157,44 @@ void router::dispatch(const request& req, response& res) const
     {
         final_handler = [&]()
         {
-            res.status = 404;
-            res.body = "404 Not Found";
-            res.headers["Content-Type"] = "text/html";
+            // Distinguish "path exists under another method" (405) and
+            // automatic OPTIONS from a plain 404.
+            std::string allow;
+            constexpr std::array<method, 7> methods = {
+                method::get, method::head, method::post, method::put, method::patch, method::delete_, method::options
+            };
+            for (auto m : methods)
+            {
+                util::inner_handler_params_t ignored;
+                bool exists = dispatch_trie(m).find(req.path, ignored) != nullptr;
+                if (!exists && m == method::head)
+                    exists = get_trie_.find(req.path, ignored) != nullptr;
+                if (exists)
+                {
+                    if (!allow.empty())
+                        allow += ", ";
+                    allow += method_name(m);
+                }
+            }
+            if (req.method == method::options && !allow.empty())
+            {
+                res.status = 204;
+                res.body.clear();
+                res.headers.set("Allow", allow);
+                return;
+            }
+            if (!allow.empty())
+            {
+                set_error(res, 405, "405 Method Not Allowed");
+                res.headers.set("Allow", allow);
+                return;
+            }
+            set_error(res, 404, "404 Not Found");
         };
     }
 
-    size_t index = 0;
+    std::size_t index = 0;
+    bool final_called = false;
     std::function<void()> next;
     next = [&]()
     {
@@ -89,8 +202,9 @@ void router::dispatch(const request& req, response& res) const
         {
             matched[index++](req, res, next);
         }
-        else
+        else if (!final_called)
         {
+            final_called = true;
             final_handler();
         }
     };
@@ -98,39 +212,29 @@ void router::dispatch(const request& req, response& res) const
     next();
 }
 
-/** @brief Register a handler at the given path in the trie.
- *  @param path The URL path (e.g. "/api/users/{}").
- *  @param handler The handler to invoke on match. */
+/** @brief Register a handler at the given path in the trie. */
 void router::route_trie::add(const std::string_view path, util::inner_handler_t&& handler)
 {
-    using namespace std::literals;
-
     auto node = root_;
-
-    for (int i = 0; auto sv : path | std::views::split("/"sv))
+    for (const auto& segment : split_path(path))
     {
-        if (i++ == 0)
-            continue;
-        auto segment = std::string(sv.begin(), sv.end());
-        bool is_wildcard = (segment == "{}");
-
-        auto result = std::find_if(node->children.begin(),
-                                   node->children.end(),
-                                   [&](const std::shared_ptr<node_t>& child)
-                                   {
-                                       if (is_wildcard)
-                                           return child->is_wildcard;
-
-                                       return !child->is_wildcard && child->segment == segment;
-                                   });
-
+        bool wildcard = is_wildcard_segment(segment);
+        auto result = std::find_if(
+            node->children.begin(),
+            node->children.end(),
+            [&](const std::shared_ptr<node_t>& child)
+            {
+                if (wildcard)
+                    return child->is_wildcard;
+                return !child->is_wildcard && child->segment == segment;
+            }
+        );
         if (result == node->children.end())
         {
             auto new_node = std::make_shared<node_t>();
             new_node->segment = segment;
-            new_node->is_wildcard = is_wildcard;
+            new_node->is_wildcard = wildcard;
             node->children.push_back(new_node);
-
             node = new_node;
         }
         else
@@ -142,87 +246,96 @@ void router::route_trie::add(const std::string_view path, util::inner_handler_t&
 }
 
 /** @brief Look up a path in the trie and extract wildcard parameters.
- *  @param path The URL path to match.
- *  @param params Output vector populated with wildcard segment values.
- *  @return The matching handler, or nullptr if no route matches. */
-util::inner_handler_t router::route_trie::find(std::string_view path, util::inner_handler_params_t& params) const
+ *
+ * Fixed segments are preferred, but the search backtracks into the
+ * wildcard branch when the fixed branch does not lead to a handler.
+ */
+util::inner_handler_t router::route_trie::find(const std::string_view path, util::inner_handler_params_t& params) const
 {
-    using namespace std::literals;
-
     params.clear();
+    return find_from(root_, split_path(path), 0, params);
+}
 
-    auto node = root_;
+util::inner_handler_t router::route_trie::find_from(
+    const std::shared_ptr<node_t>& node,
+    const std::vector<std::string>& segments,
+    std::size_t index,
+    util::inner_handler_params_t& params
+)
+{
+    if (index == segments.size())
+        return node->handler;
 
-    for (int i = 0; auto sv : path | std::views::split("/"sv))
+    const auto& segment = segments[index];
+
+    auto fixed = std::find_if(
+        node->children.begin(),
+        node->children.end(),
+        [&](const std::shared_ptr<node_t>& child) { return !child->is_wildcard && child->segment == segment; }
+    );
+    if (fixed != node->children.end())
     {
-        if (i++ == 0)
-            continue;
-
-        auto segment = std::string(sv.begin(), sv.end());
-
-        // 固定パスを優先
-        auto it = std::find_if(node->children.begin(),
-                               node->children.end(),
-                               [&segment](const std::shared_ptr<node_t>& child)
-                               { return !child->is_wildcard && child->segment == segment; });
-
-        if (it != node->children.end())
-        {
-            node = *it;
-            continue;
-        }
-
-        // {} を探す
-        auto wildcard_it = std::find_if(node->children.begin(),
-                                        node->children.end(),
-                                        [](const std::shared_ptr<node_t>& child) { return child->is_wildcard; });
-
-        if (wildcard_it != node->children.end())
-        {
-            params.push_back(segment);
-            node = *wildcard_it;
-            continue;
-        }
-
-        return {};
+        if (auto handler = find_from(*fixed, segments, index + 1, params))
+            return handler;
     }
 
-    return node->handler;
+    auto wildcard = std::find_if(
+        node->children.begin(),
+        node->children.end(),
+        [](const std::shared_ptr<node_t>& child) { return child->is_wildcard; }
+    );
+    if (wildcard != node->children.end() && !segment.empty())
+    {
+        params.push_back(segment);
+        if (auto handler = find_from(*wildcard, segments, index + 1, params))
+            return handler;
+        params.pop_back();
+    }
+
+    return {};
 }
-/** @brief Get the trie corresponding to the HTTP method (const).
- *  @param method The HTTP method.
- *  @return Reference to the matching route_trie. */
+
 const router::route_trie& router::dispatch_trie(method method) const
 {
     switch (method)
     {
         case method::get:
             return get_trie_;
+        case method::head:
+            return head_trie_;
         case method::post:
             return post_trie_;
         case method::put:
             return put_trie_;
+        case method::patch:
+            return patch_trie_;
         case method::delete_:
             return delete_trie_;
+        case method::options:
+            return options_trie_;
         default:
             return unknown_trie_;
     }
 }
-/** @brief Get the trie corresponding to the HTTP method (mutable).
- *  @param method The HTTP method.
- *  @return Reference to the matching route_trie. */
+
 router::route_trie& router::dispatch_trie(method method)
 {
     switch (method)
     {
         case method::get:
             return get_trie_;
+        case method::head:
+            return head_trie_;
         case method::post:
             return post_trie_;
         case method::put:
             return put_trie_;
+        case method::patch:
+            return patch_trie_;
         case method::delete_:
             return delete_trie_;
+        case method::options:
+            return options_trie_;
         default:
             return unknown_trie_;
     }
@@ -232,15 +345,11 @@ void router::handle_system_route(const request& req, response& res) const
 {
     if (req.path == "/_aonyx/health")
     {
-        res.status = 200;
-        res.body = "{\"status\": \"ok\"}";
-        res.headers["Content-Type"] = "application/json";
+        res.json("{\"status\": \"ok\"}");
     }
     else
     {
-        res.status = 404;
-        res.body = "{\"error\": \"system route not found\"}";
-        res.headers["Content-Type"] = "application/json";
+        res.json("{\"error\": \"system route not found\"}", 404);
     }
 }
 

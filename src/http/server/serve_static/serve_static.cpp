@@ -1,3 +1,5 @@
+/** @brief Static file serving middleware. */
+
 #include <aonyx/http/mime_types.hpp>
 #include <aonyx/http/request.hpp>
 #include <aonyx/http/response.hpp>
@@ -7,50 +9,91 @@
 
 namespace aonyx::http
 {
+namespace
+{
+bool is_within(const std::filesystem::path& root, const std::filesystem::path& candidate)
+{
+    auto root_it = root.begin();
+    auto cand_it = candidate.begin();
+    for (; root_it != root.end(); ++root_it, ++cand_it)
+    {
+        if (cand_it == candidate.end() || *root_it != *cand_it)
+            return false;
+    }
+    return true;
+}
+} // namespace
+
 middleware_t make_serve_static(const std::string& prefix, const std::string& root_dir, serve_static_options opts)
 {
     return [prefix, root_dir, opts = std::move(opts)](const request& req, response& res, next_t next)
     {
         namespace fs = std::filesystem;
 
-        std::string_view rel = req.path;
-        rel.remove_prefix(prefix.size());
-        while (!rel.empty() && rel.front() == '/')
-            rel.remove_prefix(1);
-
-        std::string rel_path(rel);
-
-        if (rel_path.find("..") != std::string::npos)
+        if (req.method != method::get && req.method != method::head)
         {
             next();
             return;
         }
 
-        if (rel_path.empty() || rel_path.back() == '/')
-            rel_path += opts.index;
+        std::string_view rel = req.path;
+        if (!rel.starts_with(prefix))
+        {
+            next();
+            return;
+        }
+        rel.remove_prefix(prefix.size());
+        while (!rel.empty() && rel.front() == '/')
+            rel.remove_prefix(1);
+
+        fs::path rel_path(rel);
+        if (rel_path.empty() || rel.ends_with('/'))
+            rel_path /= opts.index;
 
         if (!opts.dotfiles)
         {
-            auto filename = fs::path(rel_path).filename().string();
-            if (!filename.empty() && filename.front() == '.')
+            for (const auto& part : rel_path)
+            {
+                auto name = part.string();
+                if (name.size() > 1 && name.front() == '.')
+                {
+                    next();
+                    return;
+                }
+                if (name == "..")
+                {
+                    next();
+                    return;
+                }
+            }
+        }
+
+        std::error_code ec;
+        fs::path root = fs::canonical(root_dir, ec);
+        if (ec)
+        {
+            next();
+            return;
+        }
+
+        // canonical() resolves symlinks, so a link inside the root that
+        // points outside it is rejected by the containment check below.
+        fs::path full = fs::canonical(root / rel_path, ec);
+        if (ec)
+        {
+            next();
+            return;
+        }
+        if (fs::is_directory(full, ec))
+        {
+            full = fs::canonical(full / opts.index, ec);
+            if (ec)
             {
                 next();
                 return;
             }
         }
-
-        fs::path full = fs::path(root_dir) / rel_path;
-
-        std::error_code ec;
-        if (fs::is_directory(full, ec))
-        {
-            if (!rel_path.empty() && rel_path.back() != '/')
-                rel_path += "/";
-            rel_path += opts.index;
-            full = fs::path(root_dir) / rel_path;
-        }
-
-        if (!fs::is_regular_file(full, ec))
+        if (!is_within(root, full) || !fs::is_regular_file(full, ec))
         {
             next();
             return;
@@ -65,15 +108,15 @@ middleware_t make_serve_static(const std::string& prefix, const std::string& roo
 
         std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 
-        std::string ext = fs::path(rel_path).extension().string();
+        std::string ext = full.extension().string();
         if (!ext.empty() && ext.front() == '.')
             ext = ext.substr(1);
 
         res.status = 200;
         res.body = std::move(content);
-        res.headers["Content-Type"] = std::string(mime_type(ext));
+        res.headers.set("Content-Type", std::string(mime_type(ext)));
         if (!opts.cache_control.empty())
-            res.headers["Cache-Control"] = opts.cache_control;
+            res.headers.set("Cache-Control", opts.cache_control);
     };
 }
 } // namespace aonyx::http
