@@ -4,9 +4,9 @@
  */
 #pragma once
 
+#include <format>
 #include <string>
 #include <string_view>
-#include <format>
 
 #include <aonyx/css/props/constants/global_values.hpp>
 #include <aonyx/css/props/types/property.hpp>
@@ -41,6 +41,7 @@ struct margin : types::property_base<"margin">, constants::global_values<margin>
         : super_property(std::format("{} {} {} {}", u, r, b, l))
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

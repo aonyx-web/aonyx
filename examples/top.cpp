@@ -7,7 +7,7 @@ namespace props = css::props;
 // AonyxのCSSシステムを利用してスタイルを構築
 html_node page_style()
 {
-    using namespace aonyx::util::literal;
+    using namespace aonyx::css::literals;
 
     // プロパティリストの構築
     auto body_props =
@@ -16,24 +16,24 @@ html_node page_style()
                                 props::property::font_family("'Inter', system-ui, -apple-system, sans-serif"),
                                 props::property::margin(0_px),
                                 props::property::padding(2_rem),
-                                props::property::display("flex"),
-                                props::property::flex_direction("column"),
-                                props::property::align_items("center"),
+                                props::property::display::flex,
+                                props::property::flex_direction::column,
+                                props::property::align_items::center,
                                 props::property::line_height("1.6"));
 
     auto h1_props = css::make_property_list(props::property::color("#00e676"),
-                                            props::property::font_size("3.5rem"),
+                                            props::property::font_size(3.5_rem),
                                             props::property::margin_bottom(0.5_rem));
 
     auto hero_props =
-        css::make_property_list(props::property::text_align("center"), props::property::margin_bottom(3_rem));
+        css::make_property_list(props::property::text_align::center, props::property::margin_bottom(3_rem));
 
     auto features_props =
-        css::make_property_list(props::property::display("grid"),
+        css::make_property_list(props::property::display::grid,
                                 props::property::grid_template_columns("repeat(auto-fit, minmax(300px, 1fr))"),
-                                props::property::gap("1.5rem"),
-                                props::property::width("100%"),
-                                props::property::max_width("900px"));
+                                props::property::gap(1.5_rem),
+                                props::property::width(100_per),
+                                props::property::max_width(900_px));
 
     auto feature_props =
         css::make_property_list(props::property::background("#1e1e1e"),
@@ -63,9 +63,7 @@ void top(AONYX_PARAM(req, res))
                  div_(attrs::class_("feature"))(h2("Modern C++"),
                                                 p("Utilizing modern C++ standards for safety and speed.")))));
 
-    res.body = node.to_string();
-    res.status = 200;
-    res.headers["Content-Type"] = "text/html";
+    res.html(node.to_string());
 }
 
 int main()

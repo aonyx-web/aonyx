@@ -24,8 +24,8 @@ namespace http
  */
 struct request
 {
-    http::method method;
-    std::string path;
+    http::method method = http::method::unknown;
+    std::string path = "/";
     std::string body;
 
     http::headers headers;

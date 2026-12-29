@@ -1,7 +1,7 @@
 <p align="center"><img width="500" alt="aonyx" src="https://github.com/user-attachments/assets/e21c3aca-1986-4940-abc4-d462d443eabb" /></p>
 
 <div align="center">
-<a href="https://github.com/Ogame3334/aonyx/blob/main/LICENCE"><img src="https://img.shields.io/badge/license-MIT-4aaa4a"></a>
+<a href="https://github.com/aonyx-web/aonyx/blob/main/LICENCE"><img src="https://img.shields.io/badge/license-MIT-4aaa4a"></a>
 </div>
 
 <p align="center">English | <a href="./docs/README-jp.md">日本語</a></p>
@@ -9,23 +9,37 @@
 **aonyx** is a brand new web framework for C++ !!
 
 ## requires
-- C++23
-- Boost
+- C++23 (CI: GCC 15 / 16, Clang 22)
+- CMake 3.23 or later
+- Boost (Asio, Beast, URL)
 - OpenSSL
 - nlohmann/json
 
+> **Status:** aonyx is experimental (0.1.x). The API may change
+> between minor versions. The server speaks HTTP/1.1 only; put a
+> reverse proxy in front of it for TLS termination.
+
 ## Features
-- **Routing**: Routing paths and binding parameters.
+- **Routing**: GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS, typed path
+  parameters (`/users/{id}`), middleware, static file serving.
 - **JSON**: JSON support.
-- **HTML DOM**: HTML DOM support.
-- **Concurrency**: Multi-threaded server. 
-- **Client**: client request.
-- **CSS**: C++ object for CSS.
+- **HTML DOM**: HTML DOM support with escaping.
+- **Concurrency**: Multi-threaded server with request timeouts and
+  header/body size limits.
+- **Client**: HTTP/HTTPS client requests with certificate and
+  hostname verification.
+- **CSS**: C++ objects for CSS properties and stylesheets, with unit
+  literals (`10_px`, `1.5_rem`, `100_per`, `0.2_s`) and `calc()`
+  arithmetic (`100_per - 2_rem`).
+
+The library is split into `aonyx::http`, `aonyx::dom`, `aonyx::css`,
+and `aonyx::util` CMake targets; link only what you need, or use
+`aonyx::aonyx` for everything.
 
 ## How to build and install
 
 ```bash
-git clone https://github.com/Ogame3334/aonyx.git
+git clone https://github.com/aonyx-web/aonyx.git
 cd aonyx
 mkdir build
 cd build
@@ -50,7 +64,7 @@ target_link_libraries(your_target PRIVATE aonyx::aonyx)
 include(FetchContent)
 FetchContent_Declare(
     aonyx
-    GIT_REPOSITORY https://github.com/Ogame3334/aonyx.git
+    GIT_REPOSITORY https://github.com/aonyx-web/aonyx.git
     GIT_TAG main
 )
 set(AONYX_BUILD_EXAMPLES OFF)

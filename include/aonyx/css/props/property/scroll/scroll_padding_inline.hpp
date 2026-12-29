@@ -31,6 +31,7 @@ struct scroll_padding_inline : types::property_base<"scroll-padding-inline">,
     scroll_padding_inline(std::string_view v1, std::string_view v2) : super_property(std::format("{} {}", v1, v2))
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

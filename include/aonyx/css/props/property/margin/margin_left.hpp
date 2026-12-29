@@ -31,6 +31,7 @@ struct margin_left : types::property_base<"margin-left">, constants::global_valu
     margin_left(util::numerical l) : super_property(l.to_string())
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

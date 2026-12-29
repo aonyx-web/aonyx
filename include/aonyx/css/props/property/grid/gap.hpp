@@ -10,6 +10,7 @@
 
 #include <aonyx/css/props/constants/global_values.hpp>
 #include <aonyx/css/props/types/property.hpp>
+#include <aonyx/util/numerical.hpp>
 
 namespace aonyx
 {
@@ -28,6 +29,12 @@ struct gap : types::property_base<"gap">, constants::global_values<gap>
     {
     }
     gap(std::string_view row, std::string_view column) : super_property(std::format("{} {}", row, column))
+    {
+    }
+    gap(util::numerical n) : super_property(n.to_string())
+    {
+    }
+    gap(util::numerical row, util::numerical column) : super_property(std::format("{} {}", row, column))
     {
     }
 };

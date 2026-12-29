@@ -4,9 +4,9 @@
  */
 #pragma once
 
+#include <format>
 #include <string>
 #include <string_view>
-#include <format>
 
 #include <aonyx/css/props/constants/global_values.hpp>
 #include <aonyx/css/props/types/property.hpp>
@@ -31,6 +31,7 @@ struct margin_block_end : types::property_base<"margin-block-end">, constants::g
     margin_block_end(util::numerical e) : super_property(e.to_string())
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

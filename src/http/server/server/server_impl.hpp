@@ -4,30 +4,29 @@
 
 #include <aonyx/http/server/router.hpp>
 #include <aonyx/http/server/server.hpp>
+#include <atomic>
 #include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/steady_timer.hpp>
 
 namespace aonyx::http
 {
 class server::server_impl
 {
 public:
-    /** @brief Construct with a port and set up the acceptor.
-     *  @param port The TCP port to bind to. */
-    server_impl(unsigned short port) : io_(), acceptor_(io_, {boost::asio::ip::tcp::v4(), port})
-    {
-    }
-    /** @brief Start the accept loop and worker threads. */
+    explicit server_impl(server_options options);
     void run();
-    /** @brief Access the router for route registration. */
+    void stop();
+    unsigned short port() const;
     aonyx::http::router& router();
 
 private:
-    /** @brief Async accept callback (re-arms itself). */
     void accept();
 
-private:
-    boost::asio::io_context io_;              ///< ASIO I/O context.
-    boost::asio::ip::tcp::acceptor acceptor_; ///< TCP acceptor.
+    server_options options_;
+    boost::asio::io_context io_;
+    boost::asio::ip::tcp::acceptor acceptor_;
+    boost::asio::steady_timer accept_timer_;
     aonyx::http::router router_;
+    std::atomic<bool> stopped_{false};
 };
 } // namespace aonyx::http
