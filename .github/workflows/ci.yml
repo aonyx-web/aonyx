@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  apt:
+    name: ${{ matrix.name }} (apt)
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC 15
+            image: gcc:15
+            cxx: g++
+          - name: GCC 16
+            image: gcc:16
+            cxx: g++
+          - name: Clang 22
+            image: ubuntu:26.04
+            cxx: clang++-22
+            packages: clang-22
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            cmake ninja-build libssl-dev nlohmann-json3-dev \
+            libboost-url-dev libboost-test-dev \
+            ${{ matrix.packages }}
+
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Install
+        run: cmake --install build --prefix "$RUNNER_TEMP/prefix"
+
+      - name: Build against installed package
+        run: |
+          cmake -S tests/find_package -B build-find-package -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build-find-package
+
+  vcpkg:
+    name: GCC 16 (vcpkg)
+    runs-on: ubuntu-latest
+    container: gcc:16
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            cmake ninja-build git curl zip unzip tar pkg-config
+
+      - uses: actions/checkout@v7
+
+      # vcpkg resolves port versions through the builtin-baseline commit, so
+      # check out exactly that commit instead of the runner's preinstalled copy.
+      - name: Set up vcpkg
+        run: |
+          baseline=$(sed -n 's/.*"builtin-baseline": *"\([0-9a-f]*\)".*/\1/p' vcpkg.json)
+          export VCPKG_ROOT="$RUNNER_TEMP/vcpkg"
+          git init -q "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" fetch -q --depth 1 https://github.com/microsoft/vcpkg.git "$baseline"
+          git -C "$VCPKG_ROOT" checkout -q FETCH_HEAD
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+
+      - id: compiler
+        run: echo "version=$(g++ -dumpfullversion)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/vcpkg/archives
+          key: vcpkg-gcc-${{ steps.compiler.outputs.version }}-${{ hashFiles('vcpkg.json') }}
+          restore-keys: vcpkg-gcc-${{ steps.compiler.outputs.version }}-
+
+      - name: Configure
+        run: cmake --preset vcpkg -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build/vcpkg
+
+      - name: Test
+        run: ctest --test-dir build/vcpkg --output-on-failure
+
+      - name: Install
+        run: cmake --install build/vcpkg --prefix "$RUNNER_TEMP/prefix"
+
+      - name: Build against installed package
+        run: |
+          cmake -S tests/find_package -B build-find-package -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_MANIFEST_MODE=OFF \
+            -DVCPKG_INSTALLED_DIR="$PWD/build/vcpkg/vcpkg_installed" \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build-find-package
