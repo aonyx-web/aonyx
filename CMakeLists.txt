@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.23)
 
 project(aonyx VERSION 0.1.2 LANGUAGES CXX)
 
@@ -15,46 +15,52 @@ option(
     "Generate install and package-config rules"
     ${PROJECT_IS_TOP_LEVEL}
 )
-option(
-    AONYX_BUILD_TESTS
-    "Build the unit tests"
-    ${PROJECT_IS_TOP_LEVEL}
+option(AONYX_BUILD_TESTS "Build the unit tests" ${PROJECT_IS_TOP_LEVEL})
+
+file(
+    GLOB_RECURSE AONYX_PUBLIC_HEADERS
+    CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/*.ipp
+)
+file(
+    GLOB_RECURSE AONYX_PRIVATE_HEADERS
+    CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp
+)
+file(
+    GLOB_RECURSE AONYX_SOURCES
+    CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp
 )
 
-set(CMAKE_DEBUG_POSTFIX d)
+add_library(aonyx)
 
-find_package(Boost CONFIG REQUIRED COMPONENTS system url)
-find_package(OpenSSL REQUIRED)
-find_package(nlohmann_json REQUIRED)
+set_target_properties(aonyx PROPERTIES DEBUG_POSTFIX d)
 
-add_library(
-    aonyx
-    src/css/property_list/property_list.cpp
-    src/css/rule/rule.cpp
-    src/css/stylesheet/stylesheet.cpp
-    src/dom/html_node/html_node.cpp
-    src/dom/html_tag/html_tag.cpp
-    src/http/server/helper/convert.cpp
-    src/http/server/router/router.cpp
-    src/http/server/serve_static/serve_static.cpp
-    src/http/client/client/client.cpp
-    src/http/server/server/server.cpp
-    src/http/server/server/server_impl.cpp
-    src/http/server/session/session.cpp
-)
-
-target_include_directories(
+target_sources(
     aonyx
     PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+        FILE_SET aonyx_public_headers
+            TYPE HEADERS
+            BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/include
+            FILES ${AONYX_PUBLIC_HEADERS}
+    PRIVATE
+        FILE_SET aonyx_private_headers
+            TYPE HEADERS
+            BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src
+            FILES ${AONYX_PRIVATE_HEADERS}
+    PRIVATE ${AONYX_SOURCES}
 )
+
+find_package(Boost CONFIG REQUIRED COMPONENTS url)
+find_package(OpenSSL REQUIRED)
+find_package(nlohmann_json REQUIRED)
 
 target_link_libraries(
     aonyx
     PUBLIC nlohmann_json::nlohmann_json
-    PRIVATE Boost::system Boost::url OpenSSL::SSL OpenSSL::Crypto
+    PRIVATE Boost::headers Boost::url OpenSSL::SSL OpenSSL::Crypto
 )
 
 target_compile_features(aonyx PUBLIC cxx_std_23)
@@ -82,19 +88,20 @@ if(AONYX_INSTALL)
     write_basic_package_version_file(
         ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config-version.cmake
         VERSION ${PROJECT_VERSION}
-        COMPATIBILITY SameMajorVersion
+        COMPATIBILITY SameMinorVersion
     )
 
     install(
         FILES
-        ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config.cmake
-        ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config-version.cmake
+            ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config.cmake
+            ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config-version.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/aonyx
     )
 
     install(
         TARGETS aonyx
         EXPORT aonyx-export
+        FILE_SET aonyx_public_headers
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     )
 
@@ -104,6 +111,4 @@ if(AONYX_INSTALL)
         NAMESPACE aonyx::
         FILE aonyx-targets.cmake
     )
-
-    install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 endif()
