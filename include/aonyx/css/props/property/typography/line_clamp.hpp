@@ -30,6 +30,7 @@ struct line_clamp : types::property_base<"line-clamp">, constants::global_values
     line_clamp(util::numerical v) : super_property(v.to_string())
     {
     }
+    inline static constexpr types::property_constant none{key, "none"};
 };
 } // namespace property
 } // namespace props

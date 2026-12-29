@@ -31,6 +31,9 @@ struct border_inline_end_width : types::property_base<"border-inline-end-width">
     border_inline_end_width(util::numerical w) : super_property(w.to_string())
     {
     }
+    inline static constexpr types::property_constant thin{key, "thin"};
+    inline static constexpr types::property_constant medium{key, "medium"};
+    inline static constexpr types::property_constant thick{key, "thick"};
 };
 } // namespace property
 } // namespace props

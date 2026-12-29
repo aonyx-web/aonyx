@@ -42,6 +42,7 @@ struct animation : types::property_base<"animation">, constants::global_values<a
         : super_property(std::format("{}, {}, {}, {}, {}", v1, v2, v3, v4, v5))
     {
     }
+    inline static constexpr types::property_constant none{key, "none"};
 };
 } // namespace property
 } // namespace props

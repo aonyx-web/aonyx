@@ -38,6 +38,7 @@ struct scroll_padding : types::property_base<"scroll-padding">, constants::globa
         : super_property(std::format("{} {} {} {}", v1, v2, v3, v4))
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

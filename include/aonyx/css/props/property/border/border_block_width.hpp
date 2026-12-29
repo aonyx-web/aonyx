@@ -34,6 +34,9 @@ struct border_block_width : types::property_base<"border-block-width">, constant
     border_block_width(util::numerical start, util::numerical end) : super_property(std::format("{} {}", start, end))
     {
     }
+    inline static constexpr types::property_constant thin{key, "thin"};
+    inline static constexpr types::property_constant medium{key, "medium"};
+    inline static constexpr types::property_constant thick{key, "thick"};
 };
 } // namespace property
 } // namespace props

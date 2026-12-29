@@ -30,6 +30,9 @@ struct border_left_width : types::property_base<"border-left-width">, constants:
     border_left_width(util::numerical w) : super_property(w.to_string())
     {
     }
+    inline static constexpr types::property_constant thin{key, "thin"};
+    inline static constexpr types::property_constant medium{key, "medium"};
+    inline static constexpr types::property_constant thick{key, "thick"};
 };
 } // namespace property
 } // namespace props
