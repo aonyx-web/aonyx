@@ -8,6 +8,7 @@ add_executable(aonyx_tests
     test_util.cpp
     test_util_literal.cpp
     test_util_handler.cpp
+    test_http.cpp
 )
 
 target_link_libraries(aonyx_tests PRIVATE aonyx::aonyx Boost::unit_test_framework)
