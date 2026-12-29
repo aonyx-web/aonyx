@@ -23,9 +23,7 @@ BOOST_AUTO_TEST_CASE(NumericalIntDouble)
     BOOST_CHECK(n1.is_positive());
 
     numerical n2(3.14);
-    // Double to string conversion may pad with zeros, e.g. "3.140000"
-    // so we just check it starts with "3.14"
-    BOOST_CHECK(n2.to_string().starts_with("3.14"));
+    BOOST_CHECK_EQUAL(n2.to_string(), "3.14");
 }
 
 BOOST_AUTO_TEST_CASE(NumericalSuffix)
@@ -45,10 +43,10 @@ BOOST_AUTO_TEST_CASE(NumericalOperators)
     numerical n2(20);
 
     numerical added = n1 + n2;
-    BOOST_CHECK_EQUAL(added.to_string(), "10 + 20");
+    BOOST_CHECK_EQUAL(added.to_string(), "calc(10 + 20)");
 
     numerical sub = n1 - n2;
-    BOOST_CHECK_EQUAL(sub.to_string(), "10 - 20");
+    BOOST_CHECK_EQUAL(sub.to_string(), "calc(10 - 20)");
 
     numerical pos = +n1;
     BOOST_CHECK_EQUAL(pos.to_string(), "10");

@@ -28,7 +28,9 @@
   header/body size limits.
 - **Client**: HTTP/HTTPS client requests with certificate and
   hostname verification.
-- **CSS**: C++ objects for CSS properties and stylesheets.
+- **CSS**: C++ objects for CSS properties and stylesheets, with unit
+  literals (`10_px`, `1.5_rem`, `100_per`, `0.2_s`) and `calc()`
+  arithmetic (`100_per - 2_rem`).
 
 The library is split into `aonyx::http`, `aonyx::dom`, `aonyx::css`,
 and `aonyx::util` CMake targets; link only what you need, or use

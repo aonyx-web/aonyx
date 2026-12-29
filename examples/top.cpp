@@ -7,7 +7,7 @@ namespace props = css::props;
 // AonyxのCSSシステムを利用してスタイルを構築
 html_node page_style()
 {
-    using namespace aonyx::util::literal;
+    using namespace aonyx::css::literals;
 
     // プロパティリストの構築
     auto body_props =
@@ -22,7 +22,7 @@ html_node page_style()
                                 props::property::line_height("1.6"));
 
     auto h1_props = css::make_property_list(props::property::color("#00e676"),
-                                            props::property::font_size("3.5rem"),
+                                            props::property::font_size(3.5_rem),
                                             props::property::margin_bottom(0.5_rem));
 
     auto hero_props =
@@ -31,9 +31,9 @@ html_node page_style()
     auto features_props =
         css::make_property_list(props::property::display("grid"),
                                 props::property::grid_template_columns("repeat(auto-fit, minmax(300px, 1fr))"),
-                                props::property::gap("1.5rem"),
-                                props::property::width("100%"),
-                                props::property::max_width("900px"));
+                                props::property::gap(1.5_rem),
+                                props::property::width(100_per),
+                                props::property::max_width(900_px));
 
     auto feature_props =
         css::make_property_list(props::property::background("#1e1e1e"),

@@ -152,6 +152,9 @@ if(AONYX_BUILD_EXAMPLES)
 
     add_executable(example_top examples/top.cpp)
     target_link_libraries(example_top PRIVATE aonyx::aonyx)
+
+    add_executable(example_css_literals examples/css_literals.cpp)
+    target_link_libraries(example_css_literals PRIVATE aonyx::css)
 endif()
 
 if(AONYX_BUILD_TESTS)
