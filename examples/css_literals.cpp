@@ -36,7 +36,23 @@ int main()
         props::property::transition_duration(200_ms)
     );
 
-    auto stylesheet = css::make_stylesheet(css::rule(".card", card), css::rule(".badge", badge));
+    auto stylesheet = css::make_stylesheet(
+        css::rule(".card", card),
+        css::rule(".badge", badge),
+        // @media with a query built from a unit literal.
+        css::media(
+            css::mq::max_width(768_px), css::rule(".card", css::make_property_list(props::property::padding(1_rem)))
+        ),
+        css::media(
+            css::mq::dark, css::rule("body", css::make_property_list(props::property::background_color("#121212")))
+        ),
+        // @keyframes with percentage-literal offsets.
+        css::keyframes(
+            "fade-in",
+            css::from(css::make_property_list(props::property::opacity("0"))),
+            css::to(css::make_property_list(props::property::opacity("1")))
+        )
+    );
 
     std::cout << stylesheet.to_string() << '\n';
     return 0;
