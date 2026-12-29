@@ -48,6 +48,22 @@ cmake --build .
 sudo cmake --install .
 ```
 
+To install only some of the components, pass `--component`. CMake does
+not install required components for you, so install them as well:
+
+```bash
+sudo cmake --install . --component aonyx_util
+sudo cmake --install . --component aonyx_css
+```
+
+| Install component | CMake target | Requires |
+| --- | --- | --- |
+| `aonyx_util` | `aonyx::util` | (always required; includes the CMake package files) |
+| `aonyx_css` | `aonyx::css` | `aonyx_util` |
+| `aonyx_dom` | `aonyx::dom` | `aonyx_util`, `aonyx_css` |
+| `aonyx_http` | `aonyx::http` | `aonyx_util`, Boost, OpenSSL |
+| `aonyx_aonyx` | `aonyx::aonyx` | all of the above, nlohmann/json |
+
 ## How to integrate into your CMake project
 
 ### Using `find_package` (after install)
@@ -57,6 +73,17 @@ find_package(aonyx REQUIRED)
 
 target_link_libraries(your_target PRIVATE aonyx::aonyx)
 ```
+
+With `COMPONENTS`, only the dependencies of the requested components are
+searched for. For example, this does not need Boost or OpenSSL:
+
+```cmake
+find_package(aonyx REQUIRED COMPONENTS css)
+
+target_link_libraries(your_target PRIVATE aonyx::css)
+```
+
+Without `COMPONENTS`, every installed component is loaded.
 
 ### Using `add_subdirectory` (FetchContent / submodule)
 

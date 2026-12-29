@@ -175,28 +175,38 @@ if(AONYX_INSTALL)
         COMPATIBILITY SameMinorVersion
     )
 
+    # Every component requires util, so util also carries the package files.
     install(
         FILES
             ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config.cmake
             ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config-version.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/aonyx
+        COMPONENT aonyx_util
     )
 
-    install(
-        TARGETS aonyx aonyx_util aonyx_css aonyx_dom aonyx_http
-        EXPORT aonyx-export
-        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        FILE_SET aonyx_aggregate_headers
-        FILE_SET aonyx_util_headers
-        FILE_SET aonyx_css_headers
-        FILE_SET aonyx_dom_headers
-        FILE_SET aonyx_http_headers
-    )
+    # Each component has its own export file because a CMake export file
+    # requires all of its targets' files to be installed.
+    function(aonyx_install_component component target header_set)
+        install(
+            TARGETS ${target}
+            EXPORT aonyx-${component}-export
+            COMPONENT aonyx_${component}
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            FILE_SET ${header_set}
+        )
 
-    install(
-        EXPORT aonyx-export
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/aonyx
-        NAMESPACE aonyx::
-        FILE aonyx-targets.cmake
-    )
+        install(
+            EXPORT aonyx-${component}-export
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/aonyx
+            NAMESPACE aonyx::
+            FILE aonyx-${component}-targets.cmake
+            COMPONENT aonyx_${component}
+        )
+    endfunction()
+
+    aonyx_install_component(util aonyx_util aonyx_util_headers)
+    aonyx_install_component(css aonyx_css aonyx_css_headers)
+    aonyx_install_component(dom aonyx_dom aonyx_dom_headers)
+    aonyx_install_component(http aonyx_http aonyx_http_headers)
+    aonyx_install_component(aonyx aonyx aonyx_aggregate_headers)
 endif()
