@@ -52,16 +52,18 @@ To install only some of the components, pass `--component`. CMake does
 not install required components for you, so install them as well:
 
 ```bash
+sudo cmake --install . --component aonyx_package
 sudo cmake --install . --component aonyx_util
 sudo cmake --install . --component aonyx_css
 ```
 
 | Install component | CMake target | Requires |
 | --- | --- | --- |
-| `aonyx_util` | `aonyx::util` | (always required; includes the CMake package files) |
-| `aonyx_css` | `aonyx::css` | `aonyx_util` |
-| `aonyx_dom` | `aonyx::dom` | `aonyx_util`, `aonyx_css` |
-| `aonyx_http` | `aonyx::http` | `aonyx_util`, Boost, OpenSSL |
+| `aonyx_package` | (none; the CMake package files) | |
+| `aonyx_util` | `aonyx::util` | `aonyx_package` |
+| `aonyx_css` | `aonyx::css` | `aonyx_package`, `aonyx_util` |
+| `aonyx_dom` | `aonyx::dom` | `aonyx_package`, `aonyx_util`, `aonyx_css` |
+| `aonyx_http` | `aonyx::http` | `aonyx_package`, Boost, OpenSSL |
 | `aonyx_aonyx` | `aonyx::aonyx` | all of the above, nlohmann/json |
 
 ## How to integrate into your CMake project

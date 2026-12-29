@@ -5,7 +5,7 @@ set(_aonyx_components util css dom http aonyx)
 set(_aonyx_util_requires)
 set(_aonyx_css_requires util)
 set(_aonyx_dom_requires css util)
-set(_aonyx_http_requires util)
+set(_aonyx_http_requires)
 set(_aonyx_aonyx_requires css dom http)
 
 set(aonyx_NOT_FOUND_MESSAGE)

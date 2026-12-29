@@ -34,8 +34,8 @@ check() {
     cmake --build "$work_dir/$component/build"
 }
 
-check util "util" "$no_http_deps $no_json" "$@"
-check css "util css" "$no_http_deps $no_json" "$@"
-check dom "util css dom" "$no_http_deps $no_json" "$@"
-check http "util http" "$no_json" "$@"
-check aonyx "util css dom http aonyx" "" "$@"
+check util "package util" "$no_http_deps $no_json" "$@"
+check css "package util css" "$no_http_deps $no_json" "$@"
+check dom "package util css dom" "$no_http_deps $no_json" "$@"
+check http "package http" "$no_json" "$@"
+check aonyx "package util css dom http aonyx" "" "$@"

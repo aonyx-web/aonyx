@@ -120,7 +120,6 @@ target_sources(
 target_include_directories(aonyx_http PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(
     aonyx_http
-    PUBLIC aonyx::util
     PRIVATE Boost::headers Boost::url OpenSSL::SSL OpenSSL::Crypto
 )
 target_compile_features(aonyx_http PUBLIC cxx_std_23)
@@ -175,13 +174,12 @@ if(AONYX_INSTALL)
         COMPATIBILITY SameMinorVersion
     )
 
-    # Every component requires util, so util also carries the package files.
     install(
         FILES
             ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config.cmake
             ${CMAKE_CURRENT_BINARY_DIR}/aonyx-config-version.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/aonyx
-        COMPONENT aonyx_util
+        COMPONENT aonyx_package
     )
 
     # Each component has its own export file because a CMake export file

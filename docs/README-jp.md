@@ -51,16 +51,18 @@ sudo cmake --install .
 必要なコンポーネントは自動ではインストールされないため、あわせて指定してください。
 
 ```bash
+sudo cmake --install . --component aonyx_package
 sudo cmake --install . --component aonyx_util
 sudo cmake --install . --component aonyx_css
 ```
 
 | インストールコンポーネント | CMakeターゲット | 必要なもの |
 | --- | --- | --- |
-| `aonyx_util` | `aonyx::util` | (常に必要。CMakeパッケージファイルを含む) |
-| `aonyx_css` | `aonyx::css` | `aonyx_util` |
-| `aonyx_dom` | `aonyx::dom` | `aonyx_util`、`aonyx_css` |
-| `aonyx_http` | `aonyx::http` | `aonyx_util`、Boost、OpenSSL |
+| `aonyx_package` | (なし。CMakeパッケージファイル) | |
+| `aonyx_util` | `aonyx::util` | `aonyx_package` |
+| `aonyx_css` | `aonyx::css` | `aonyx_package`、`aonyx_util` |
+| `aonyx_dom` | `aonyx::dom` | `aonyx_package`、`aonyx_util`、`aonyx_css` |
+| `aonyx_http` | `aonyx::http` | `aonyx_package`、Boost、OpenSSL |
 | `aonyx_aonyx` | `aonyx::aonyx` | 上記すべて、nlohmann/json |
 
 ## CMakeプロジェクトへの統合方法
