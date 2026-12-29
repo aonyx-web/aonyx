@@ -20,7 +20,8 @@ template <class F>
 inner_handler_t make_handler(F&& f)
 {
     return [fn = std::forward<F>(f)](
-               const http::request& req, http::response& res, const util::inner_handler_params_t& params)
+               const http::request& req, http::response& res, const util::inner_handler_params_t& params
+           )
     {
         try
         {
@@ -28,9 +29,7 @@ inner_handler_t make_handler(F&& f)
 
             if (not result)
             {
-                res.status = 500;
-                res.body = "500 Internal Server Error";
-                res.headers["Content-Type"] = "text/html";
+                res.text("500 Internal Server Error", 500);
 
                 return;
             }
@@ -39,25 +38,19 @@ inner_handler_t make_handler(F&& f)
         }
         catch (const std::invalid_argument&)
         {
-            res.status = 400;
-            res.body = "400 Bad Request";
-            res.headers["Content-Type"] = "text/html";
+            res.text("400 Bad Request", 400);
 
             return;
         }
         catch (const std::out_of_range&)
         {
-            res.status = 400;
-            res.body = "400 Bad Request";
-            res.headers["Content-Type"] = "text/html";
+            res.text("400 Bad Request", 400);
 
             return;
         }
         catch (...)
         {
-            res.status = 500;
-            res.body = "500 Internal Server Error";
-            res.headers["Content-Type"] = "text/html";
+            res.text("500 Internal Server Error", 500);
 
             return;
         }

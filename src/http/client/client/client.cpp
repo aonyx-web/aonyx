@@ -7,17 +7,28 @@
 #include <aonyx/http/method.hpp>
 #include <aonyx/http/response.hpp>
 
+#include <openssl/ssl.h>
+#include <openssl/x509.h>
+#include <openssl/x509_vfy.h>
+
 #include <boost/asio/connect.hpp>
+#include <boost/asio/ip/address.hpp>
 #include <boost/asio/ip/tcp.hpp>
-#include <boost/asio/ssl.hpp>
+// Deliberately not <boost/asio/ssl.hpp>: the umbrella header pulls in
+// rfc2818_verification, which does not compile with Boost 1.83 against
+// OpenSSL 4 (ASN1_STRING is opaque there). Hostname verification below
+// uses OpenSSL's own X509_VERIFY_PARAM hostname check instead.
+#include <boost/asio/ssl/context.hpp>
+#include <boost/asio/ssl/stream.hpp>
+#include <boost/asio/ssl/stream_base.hpp>
+#include <boost/asio/ssl/verify_mode.hpp>
 #include <boost/beast/core.hpp>
+#include <boost/beast/core/tcp_stream.hpp>
 #include <boost/beast/http.hpp>
 #include <boost/beast/ssl.hpp>
 #include <boost/beast/version.hpp>
 #include <boost/url.hpp>
 #include <stdexcept>
-
-#include <openssl/ssl.h>
 
 namespace beast = boost::beast;
 namespace net = boost::asio;
@@ -41,12 +52,18 @@ beast::http::verb convert(aonyx::http::method method)
     {
         case aonyx::http::method::get:
             return beast::http::verb::get;
+        case aonyx::http::method::head:
+            return beast::http::verb::head;
         case aonyx::http::method::post:
             return beast::http::verb::post;
         case aonyx::http::method::put:
             return beast::http::verb::put;
+        case aonyx::http::method::patch:
+            return beast::http::verb::patch;
         case aonyx::http::method::delete_:
             return beast::http::verb::delete_;
+        case aonyx::http::method::options:
+            return beast::http::verb::options;
         default:
             return beast::http::verb::unknown;
     }
@@ -97,12 +114,14 @@ std::tuple<std::string, std::string, std::string, bool> parse_url(const std::str
  *  @param headers Additional HTTP headers.
  *  @return The parsed HTTP response. */
 template <typename Stream>
-aonyx::http::response do_fetch(Stream& stream,
-                               const std::string_view host,
-                               const std::string_view target,
-                               const aonyx::http::method method,
-                               const std::string_view body,
-                               const std::unordered_map<std::string, std::string>& headers)
+aonyx::http::response do_fetch(
+    Stream& stream,
+    const std::string_view host,
+    const std::string_view target,
+    const aonyx::http::method method,
+    const std::string_view body,
+    const http::headers& headers
+)
 {
     beast::http::request<beast::http::string_body> req;
     req.method(convert(method));
@@ -120,8 +139,11 @@ aonyx::http::response do_fetch(Stream& stream,
     beast::http::write(stream, req);
 
     beast::flat_buffer buf;
-    beast::http::response<beast::http::dynamic_body> res;
-    beast::http::read(stream, buf, res);
+    beast::http::response_parser<beast::http::dynamic_body> parser;
+    if (method == aonyx::http::method::head)
+        parser.skip(true); // HEAD responses carry no body
+    beast::http::read(stream, buf, parser);
+    auto res = parser.release();
 
     aonyx::http::response response;
     response.status = res.result_int();
@@ -142,20 +164,19 @@ aonyx::http::response do_fetch(Stream& stream,
  *  @param headers Additional HTTP headers.
  *  @return The HTTP response. */
 aonyx::http::response
-get(const std::string_view url, const std::string_view body, const std::unordered_map<std::string, std::string> headers)
+get(const std::string_view url, const std::string_view body, const http::headers headers, timeout_t timeout)
 {
-    return fetch(url, aonyx::http::method::get, body, headers);
+    return fetch(url, aonyx::http::method::get, body, headers, timeout);
 }
 /** @brief Perform an HTTP POST request.
  *  @param url The target URL.
  *  @param body The request body.
  *  @param headers Additional HTTP headers.
  *  @return The HTTP response. */
-aonyx::http::response post(const std::string_view url,
-                           const std::string_view body,
-                           const std::unordered_map<std::string, std::string> headers)
+aonyx::http::response
+post(const std::string_view url, const std::string_view body, const http::headers headers, timeout_t timeout)
 {
-    return fetch(url, aonyx::http::method::post, body, headers);
+    return fetch(url, aonyx::http::method::post, body, headers, timeout);
 }
 /** @brief Perform an HTTP PUT request.
  *  @param url The target URL.
@@ -163,20 +184,19 @@ aonyx::http::response post(const std::string_view url,
  *  @param headers Additional HTTP headers.
  *  @return The HTTP response. */
 aonyx::http::response
-put(const std::string_view url, const std::string_view body, const std::unordered_map<std::string, std::string> headers)
+put(const std::string_view url, const std::string_view body, const http::headers headers, timeout_t timeout)
 {
-    return fetch(url, aonyx::http::method::put, body, headers);
+    return fetch(url, aonyx::http::method::put, body, headers, timeout);
 }
 /** @brief Perform an HTTP DELETE request.
  *  @param url The target URL.
  *  @param body The request body.
  *  @param headers Additional HTTP headers.
  *  @return The HTTP response. */
-aonyx::http::response delete_(const std::string_view url,
-                              const std::string_view body,
-                              const std::unordered_map<std::string, std::string> headers)
+aonyx::http::response
+delete_(const std::string_view url, const std::string_view body, const http::headers headers, timeout_t timeout)
 {
-    return fetch(url, aonyx::http::method::delete_, body, headers);
+    return fetch(url, aonyx::http::method::delete_, body, headers, timeout);
 }
 
 /** @brief Perform an HTTP request to a URL with the given method.
@@ -185,13 +205,32 @@ aonyx::http::response delete_(const std::string_view url,
  *  @param body The request body.
  *  @param headers Additional HTTP headers.
  *  @return The HTTP response. */
-aonyx::http::response fetch(const std::string_view url,
-                            const aonyx::http::method method,
-                            const std::string_view body,
-                            const std::unordered_map<std::string, std::string> headers)
+aonyx::http::response fetch(
+    const std::string_view url,
+    const aonyx::http::method method,
+    const std::string_view body,
+    const http::headers headers,
+    timeout_t timeout
+)
 {
     const auto [host, port, target, is_https] = helper::parse_url(url);
-    return fetch(host, port, target, method, body, headers, is_https);
+    return fetch(host, port, target, method, body, headers, is_https, timeout);
+}
+
+aonyx::http::response head(const std::string_view url, const http::headers headers, timeout_t timeout)
+{
+    return fetch(url, aonyx::http::method::head, "", headers, timeout);
+}
+
+aonyx::http::response
+patch(const std::string_view url, const std::string_view body, const http::headers headers, timeout_t timeout)
+{
+    return fetch(url, aonyx::http::method::patch, body, headers, timeout);
+}
+
+aonyx::http::response options(const std::string_view url, const http::headers headers, timeout_t timeout)
+{
+    return fetch(url, aonyx::http::method::options, "", headers, timeout);
 }
 /** @brief Perform an HTTP request to an already-parsed host/port/target.
  *  @param host The hostname.
@@ -202,13 +241,16 @@ aonyx::http::response fetch(const std::string_view url,
  *  @param headers Additional HTTP headers.
  *  @param is_https Whether to use TLS.
  *  @return The HTTP response. */
-aonyx::http::response fetch(const std::string_view host,
-                            const std::string_view port,
-                            const std::string_view target,
-                            const aonyx::http::method method,
-                            const std::string_view body,
-                            const std::unordered_map<std::string, std::string> headers,
-                            bool is_https)
+aonyx::http::response fetch(
+    const std::string_view host,
+    const std::string_view port,
+    const std::string_view target,
+    const aonyx::http::method method,
+    const std::string_view body,
+    const http::headers headers,
+    bool is_https,
+    timeout_t timeout
+)
 {
     net::io_context ioc;
     tcp::resolver resolver(ioc);
@@ -216,21 +258,45 @@ aonyx::http::response fetch(const std::string_view host,
 
     if (is_https)
     {
-        ssl::context ssl_context(ssl::context::tlsv13_client);
+        ssl::context ssl_context(ssl::context::tls_client);
         ssl_context.set_default_verify_paths();
         ssl_context.set_verify_mode(ssl::verify_peer);
 
-        ssl::stream<tcp::socket> stream(ioc, ssl_context);
+        beast::ssl_stream<beast::tcp_stream> stream(ioc, ssl_context);
 
         std::string host_str(host);
-        if (!SSL_set_tlsext_host_name(stream.native_handle(), host_str.c_str()))
+        boost::system::error_code addr_ec;
+        boost::asio::ip::make_address(host_str, addr_ec);
+        bool is_ip = !addr_ec;
+        if (!is_ip && !SSL_set_tlsext_host_name(stream.native_handle(), host_str.c_str()))
         {
             boost::system::error_code ec{static_cast<int>(::ERR_get_error()), boost::asio::error::get_ssl_category()};
             throw boost::system::system_error{ec};
         }
+        // Verify that the certificate was issued for this host, not
+        // merely that it chains to a trusted CA.
+        if (is_ip)
+        {
+            X509_VERIFY_PARAM_set1_ip_asc(SSL_get0_param(stream.native_handle()), host_str.c_str());
+        }
+        else
+        {
+            auto* param = SSL_get0_param(stream.native_handle());
+            X509_VERIFY_PARAM_set_hostflags(param, X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS);
+            if (!X509_VERIFY_PARAM_set1_host(param, host_str.c_str(), 0))
+            {
+                boost::system::error_code ec{
+                    static_cast<int>(::ERR_get_error()), boost::asio::error::get_ssl_category()
+                };
+                throw boost::system::system_error{ec};
+            }
+        }
 
-        boost::asio::connect(stream.next_layer(), endpoints);
+        stream.next_layer().expires_after(timeout);
+        stream.next_layer().connect(endpoints);
+        stream.next_layer().expires_after(timeout);
         stream.handshake(ssl::stream_base::client);
+        stream.next_layer().expires_after(timeout);
 
         auto response = helper::do_fetch(stream, host, target, method, body, headers);
 
@@ -242,14 +308,16 @@ aonyx::http::response fetch(const std::string_view host,
     }
     else
     {
-        tcp::socket socket(ioc);
-        boost::asio::connect(socket, endpoints);
+        beast::tcp_stream stream(ioc);
+        stream.expires_after(timeout);
+        stream.connect(endpoints);
+        stream.expires_after(timeout);
 
-        auto response = helper::do_fetch(socket, host, target, method, body, headers);
+        auto response = helper::do_fetch(stream, host, target, method, body, headers);
 
         boost::system::error_code ec;
-        socket.shutdown(tcp::socket::shutdown_both, ec);
-        socket.close(ec);
+        stream.socket().shutdown(tcp::socket::shutdown_both, ec);
+        stream.close();
 
         return response;
     }

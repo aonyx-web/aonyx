@@ -60,6 +60,22 @@ namespace aonyx
             register_method<Args...>(method::delete_, path, std::forward<util::handler_t<std::type_identity_t<Args>...>>(handler));
         }
 
+        template <class... Args>
+        void router::head(const std::string_view path, util::handler_t<std::type_identity_t<Args>...> &&handler)
+        {
+            register_method<Args...>(method::head, path, std::forward<util::handler_t<std::type_identity_t<Args>...>>(handler));
+        }
+        template <class... Args>
+        void router::patch(const std::string_view path, util::handler_t<std::type_identity_t<Args>...> &&handler)
+        {
+            register_method<Args...>(method::patch, path, std::forward<util::handler_t<std::type_identity_t<Args>...>>(handler));
+        }
+        template <class... Args>
+        void router::options(const std::string_view path, util::handler_t<std::type_identity_t<Args>...> &&handler)
+        {
+            register_method<Args...>(method::options, path, std::forward<util::handler_t<std::type_identity_t<Args>...>>(handler));
+        }
+
         /**
          * @brief Internal helper to register any method in the route trie.
          * @tparam Args Handler argument types.
