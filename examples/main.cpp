@@ -22,16 +22,12 @@ void top(AONYX_PARAM(req, res))
 {
     auto node = html(attribute{"lang", "en"})(head(), body(div_(span("Hello, World!")), hoge()));
 
-    res.body = node.to_string();
-    res.status = 200;
-    res.headers["Content-Type"] = "text/html";
+    res.html(node.to_string());
 }
 
 void user_prof(AONYX_PARAM(req, res), int id)
 {
-    res.body = aonyx::dom::div_(std::to_string(id)).to_string();
-    res.status = 200;
-    res.headers["Content-Type"] = "text/html";
+    res.html(aonyx::dom::div_(std::to_string(id)).to_string());
 }
 
 int main()
@@ -54,9 +50,7 @@ int main()
                    auto it = req.headers.find("Authorization");
                    if (it == req.headers.end() || it->second != "secret-token")
                    {
-                       res.status = 401;
-                       res.body = "Unauthorized";
-                       res.headers["Content-Type"] = "text/html";
+                       res.text("Unauthorized", 401);
                        return; // next() を呼ばずにショートサーキット
                    }
                    next();
@@ -66,9 +60,7 @@ int main()
     router.get<int>("/users/{}",
                     [](AONYX_PARAM(req, res), int id)
                     {
-                        res.body = aonyx::dom::div_(std::to_string(id)).to_string();
-                        res.status = 200;
-                        res.headers["Content-Type"] = "text/html";
+                        res.html(aonyx::dom::div_(std::to_string(id)).to_string());
                     });
 
     router.post<int>("/users/{}",
@@ -77,9 +69,7 @@ int main()
                          aonyx::json body;
                          body["user_id"] = 100;
                          body["user_name"] = "hoge";
-                         res.body = body.dump();
-                         res.status = 200;
-                         res.headers["Content-Type"] = "text/json";
+                         res.json(body.dump());
                      });
 
     // 静的ファイル配信: ./public ディレクトリを /static で配信
@@ -89,9 +79,7 @@ int main()
                [](AONYX_PARAM(req, res))
                {
                    std::this_thread::sleep_for(std::chrono::minutes(1));
-                   res.body = aonyx::dom::div_("heavy").to_string();
-                   res.status = 200;
-                   res.headers["Content-Type"] = "text/html";
+                   res.html(aonyx::dom::div_("heavy").to_string());
                });
 
     server.run();

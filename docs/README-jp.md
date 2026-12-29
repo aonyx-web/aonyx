@@ -1,7 +1,7 @@
 <p align="center"><img width="500" alt="aonyx" src="https://github.com/user-attachments/assets/e21c3aca-1986-4940-abc4-d462d443eabb" /></p>
 
 <div align="center">
-<a href="https://github.com/Ogame3334/aonyx/blob/main/LICENCE"><img src="https://img.shields.io/badge/license-MIT-4aaa4a"></a>
+<a href="https://github.com/aonyx-web/aonyx/blob/main/LICENCE"><img src="https://img.shields.io/badge/license-MIT-4aaa4a"></a>
 </div>
 
 <p align="center"><a href="../README.md">English</a> | 日本語</p>
@@ -25,7 +25,7 @@
 ## ビルド & インストール
 
 ```bash
-git clone https://github.com/Ogame3334/aonyx.git
+git clone https://github.com/aonyx-web/aonyx.git
 cd aonyx
 mkdir build
 cd build
@@ -50,7 +50,7 @@ target_link_libraries(your_target PRIVATE aonyx::aonyx)
 include(FetchContent)
 FetchContent_Declare(
     aonyx
-    GIT_REPOSITORY https://github.com/Ogame3334/aonyx.git
+    GIT_REPOSITORY https://github.com/aonyx-web/aonyx.git
     GIT_TAG main
 )
 set(AONYX_BUILD_EXAMPLES OFF)

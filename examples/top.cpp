@@ -63,9 +63,7 @@ void top(AONYX_PARAM(req, res))
                  div_(attrs::class_("feature"))(h2("Modern C++"),
                                                 p("Utilizing modern C++ standards for safety and speed.")))));
 
-    res.body = node.to_string();
-    res.status = 200;
-    res.headers["Content-Type"] = "text/html";
+    res.html(node.to_string());
 }
 
 int main()
