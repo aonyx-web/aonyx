@@ -31,6 +31,7 @@ struct margin_bottom : types::property_base<"margin-bottom">, constants::global_
     margin_bottom(util::numerical b) : super_property(b.to_string())
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

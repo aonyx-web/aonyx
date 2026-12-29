@@ -88,4 +88,25 @@ BOOST_AUTO_TEST_CASE(KeyframesRule)
     );
 }
 
+BOOST_AUTO_TEST_CASE(KeywordConstants)
+{
+    auto sheet = make_stylesheet(rule(
+        ".card",
+        make_property_list(
+            props::property::display::flex,
+            props::property::position::absolute,
+            props::property::border_top_style::solid,
+            props::property::border_top_width::thin,
+            props::property::margin::auto_,
+            props::property::place_items::center,
+            props::property::animation::none
+        )
+    ));
+    BOOST_CHECK_EQUAL(
+        sheet.to_string(),
+        ".card { display:flex;position:absolute;border-top-style:solid;"
+        "border-top-width:thin;margin:auto;place-items:center;animation:none; }"
+    );
+}
+
 BOOST_AUTO_TEST_SUITE_END()

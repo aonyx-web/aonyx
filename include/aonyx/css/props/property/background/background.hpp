@@ -34,6 +34,7 @@ struct background : types::property_base<"background">, constants::global_values
         : super_property(std::format("{}, {}, {}", v1, v2, v3))
     {
     }
+    inline static constexpr types::property_constant none{key, "none"};
 };
 } // namespace property
 } // namespace props

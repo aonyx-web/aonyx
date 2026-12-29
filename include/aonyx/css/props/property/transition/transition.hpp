@@ -38,6 +38,7 @@ struct transition : types::property_base<"transition">, constants::global_values
         : super_property(std::format("{}, {}, {}, {}", v1, v2, v3, v4))
     {
     }
+    inline static constexpr types::property_constant none{key, "none"};
 };
 } // namespace property
 } // namespace props

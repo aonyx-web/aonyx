@@ -16,9 +16,9 @@ html_node page_style()
                                 props::property::font_family("'Inter', system-ui, -apple-system, sans-serif"),
                                 props::property::margin(0_px),
                                 props::property::padding(2_rem),
-                                props::property::display("flex"),
-                                props::property::flex_direction("column"),
-                                props::property::align_items("center"),
+                                props::property::display::flex,
+                                props::property::flex_direction::column,
+                                props::property::align_items::center,
                                 props::property::line_height("1.6"));
 
     auto h1_props = css::make_property_list(props::property::color("#00e676"),
@@ -26,10 +26,10 @@ html_node page_style()
                                             props::property::margin_bottom(0.5_rem));
 
     auto hero_props =
-        css::make_property_list(props::property::text_align("center"), props::property::margin_bottom(3_rem));
+        css::make_property_list(props::property::text_align::center, props::property::margin_bottom(3_rem));
 
     auto features_props =
-        css::make_property_list(props::property::display("grid"),
+        css::make_property_list(props::property::display::grid,
                                 props::property::grid_template_columns("repeat(auto-fit, minmax(300px, 1fr))"),
                                 props::property::gap(1.5_rem),
                                 props::property::width(100_per),

@@ -27,6 +27,16 @@ struct border_block_end_style : types::property_base<"border-block-end-style">,
     border_block_end_style(const std::string_view s) : super_property(std::string(s))
     {
     }
+    inline static constexpr types::property_constant none{key, "none"};
+    inline static constexpr types::property_constant hidden{key, "hidden"};
+    inline static constexpr types::property_constant dotted{key, "dotted"};
+    inline static constexpr types::property_constant dashed{key, "dashed"};
+    inline static constexpr types::property_constant solid{key, "solid"};
+    inline static constexpr types::property_constant double_{key, "double"};
+    inline static constexpr types::property_constant groove{key, "groove"};
+    inline static constexpr types::property_constant ridge{key, "ridge"};
+    inline static constexpr types::property_constant inset{key, "inset"};
+    inline static constexpr types::property_constant outset{key, "outset"};
 };
 } // namespace property
 } // namespace props

@@ -31,6 +31,7 @@ struct margin_right : types::property_base<"margin-right">, constants::global_va
     margin_right(util::numerical r) : super_property(r.to_string())
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

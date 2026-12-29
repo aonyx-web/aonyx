@@ -27,6 +27,7 @@ struct scroll_padding_right : types::property_base<"scroll-padding-right">,
     scroll_padding_right(const std::string_view s) : super_property(std::string(s))
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

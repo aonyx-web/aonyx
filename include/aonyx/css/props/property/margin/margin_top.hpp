@@ -31,6 +31,7 @@ struct margin_top : types::property_base<"margin-top">, constants::global_values
     margin_top(util::numerical t) : super_property(t.to_string())
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
 };
 } // namespace property
 } // namespace props

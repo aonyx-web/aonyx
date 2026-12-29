@@ -26,6 +26,8 @@ struct ruby_overhang : types::property_base<"ruby-overhang">, constants::global_
     ruby_overhang(const std::string_view s) : super_property(std::string(s))
     {
     }
+    inline static constexpr types::property_constant auto_{key, "auto"};
+    inline static constexpr types::property_constant none{key, "none"};
 };
 } // namespace property
 } // namespace props
