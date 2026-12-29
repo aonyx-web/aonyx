@@ -6,11 +6,11 @@
 #include <utility>
 #include <vector>
 
+#include <aonyx/http/handler/handler.hpp>
+#include <aonyx/http/handler/handler_traits.hpp>
+#include <aonyx/http/handler/param_from_string.hpp>
 #include <aonyx/http/request.hpp>
 #include <aonyx/http/response.hpp>
-#include <aonyx/util/handler/handler.hpp>
-#include <aonyx/util/handler/handler_traits.hpp>
-#include <aonyx/util/handler/param_from_string.hpp>
 
 namespace aonyx
 {

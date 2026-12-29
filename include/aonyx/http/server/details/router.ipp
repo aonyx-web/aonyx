@@ -7,9 +7,9 @@
 
 #pragma once
 
+#include <aonyx/http/handler/handler.hpp>
+#include <aonyx/http/handler/make_handler.hpp>
 #include <aonyx/http/server/router.hpp>
-#include <aonyx/util/handler/handler.hpp>
-#include <aonyx/util/handler/make_handler.hpp>
 
 namespace aonyx
 {
