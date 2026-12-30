@@ -47,6 +47,24 @@ cmake --build .
 sudo cmake --install .
 ```
 
+一部のコンポーネントだけをインストールするには`--component`を指定します。
+必要なコンポーネントは自動ではインストールされないため、あわせて指定してください。
+
+```bash
+sudo cmake --install . --component aonyx_package
+sudo cmake --install . --component aonyx_util
+sudo cmake --install . --component aonyx_css
+```
+
+| インストールコンポーネント | CMakeターゲット | 必要なもの |
+| --- | --- | --- |
+| `aonyx_package` | (なし。CMakeパッケージファイル) | |
+| `aonyx_util` | `aonyx::util` | `aonyx_package` |
+| `aonyx_css` | `aonyx::css` | `aonyx_package`、`aonyx_util` |
+| `aonyx_dom` | `aonyx::dom` | `aonyx_package`、`aonyx_util`、`aonyx_css` |
+| `aonyx_http` | `aonyx::http` | `aonyx_package`、Boost、OpenSSL |
+| `aonyx_aonyx` | `aonyx::aonyx` | 上記すべて、nlohmann/json |
+
 ## CMakeプロジェクトへの統合方法
 
 ### `find_package` を使う場合 (aonyx インストール後)
@@ -56,6 +74,17 @@ find_package(aonyx REQUIRED)
 
 target_link_libraries(your_target PRIVATE aonyx::aonyx)
 ```
+
+`COMPONENTS`を指定すると、そのコンポーネントの依存ライブラリだけが検索されます。
+たとえば、次の例ではBoostとOpenSSLは不要です。
+
+```cmake
+find_package(aonyx REQUIRED COMPONENTS css)
+
+target_link_libraries(your_target PRIVATE aonyx::css)
+```
+
+`COMPONENTS`を省略すると、インストール済みのすべてのコンポーネントが読み込まれます。
 
 ### `add_subdirectory` を使う場合 (FetchContent / サブモジュール)
 

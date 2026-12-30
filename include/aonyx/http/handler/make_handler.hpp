@@ -3,9 +3,9 @@
 
 #include <exception>
 
+#include <aonyx/http/handler/call_handler.hpp>
+#include <aonyx/http/handler/handler.hpp>
 #include <aonyx/http/request.hpp>
-#include <aonyx/util/handler/call_handler.hpp>
-#include <aonyx/util/handler/handler.hpp>
 
 namespace aonyx
 {

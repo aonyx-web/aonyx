@@ -68,6 +68,12 @@ jobs:
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           cmake --build build-find-package
 
+      - name: Build against each installed component
+        run: >
+          tests/find_package/check_components.sh build build-components
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
   vcpkg:
     name: GCC 16 (vcpkg)
     runs-on: ubuntu-latest
@@ -125,3 +131,11 @@ jobs:
             -DVCPKG_INSTALLED_DIR="$PWD/build/vcpkg/vcpkg_installed" \
             -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           cmake --build build-find-package
+
+      - name: Build against each installed component
+        run: >
+          tests/find_package/check_components.sh build/vcpkg build-components
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_MANIFEST_MODE=OFF
+          -DVCPKG_INSTALLED_DIR="$PWD/build/vcpkg/vcpkg_installed"

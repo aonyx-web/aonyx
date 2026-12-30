@@ -7,11 +7,11 @@
 
 #pragma once
 
+#include <aonyx/http/handler/handler.hpp>
 #include <aonyx/http/request.hpp>
 #include <aonyx/http/response.hpp>
 #include <aonyx/http/server/middleware.hpp>
 #include <aonyx/http/server/serve_static.hpp>
-#include <aonyx/util/handler/handler.hpp>
 #include <functional>
 #include <memory>
 #include <ranges>
